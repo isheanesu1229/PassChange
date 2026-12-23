@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="A minimalist monochrome directory linking directly to official password-change pages for popular online services." />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>PassDir — Direct Password Links</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('passdir_theme');
+        if (saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', '#000000');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#directory">Skip to directory</a>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top" aria-label="PassDir home">
+        <svg class="brand-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3" y="10" width="18" height="11" rx="1.5" stroke="currentColor" stroke-width="2" />
+          <path d="M7 10V7a5 5 0 0 1 10 0v3" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+          <circle cx="12" cy="15.5" r="1.5" fill="currentColor" />
+        </svg>
+        <span class="brand-name">PassDir</span>
+      </a>
+
+      <div class="topbar-actions">
+        <button
+          id="generator-toggle"
+          class="btn btn-outline btn-sm"
+          type="button"
+          aria-expanded="false"
+          aria-controls="generator-drawer"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Generator</span>
+          <kbd class="kbd-inline">G</kbd>
+        </button>
+
+        <button
+          id="theme-toggle"
+          class="btn btn-outline btn-sm"
+          type="button"
+          aria-label="Invert colors to dark mode"
+          aria-pressed="false"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+            <path d="M12 3a9 9 0 0 1 0 18V3z" fill="currentColor" />
+          </svg>
+          <span id="theme-toggle-label">Invert</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Collapsible Quick Password Generator Drawer -->
+  <section
+    id="generator-drawer"
+    class="generator-drawer"
+    aria-label="Quick password generator"
+    hidden
+  >
+    <div class="container generator-inner">
+      <div class="generator-header">
+        <div>
+          <h2 class="generator-title">Quick Password Generator</h2>
+          <p class="generator-subtitle">Generated locally via Web Crypto API. Nothing leaves your browser.</p>
+        </div>
+        <button
+          id="generator-close"
+          class="icon-btn"
+          type="button"
+          aria-label="Close password generator"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="generator-output-row">
+        <output id="generated-password" class="generator-output" for="length-slider" aria-live="polite"></output>
+        <div class="generator-output-actions">
+          <button id="regenerate-btn" class="btn btn-outline" type="button" title="Generate a new password">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>New</span>
+          </button>
+          <button id="copy-btn" class="btn btn-solid" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="1.5" />
+              <path d="M5 15H4a1.5 1.5 0 0 1-1.5-1.5V4A1.5 1.5 0 0 1 4 2.5h9.5A1.5 1.5 0 0 1 15 4v1" />
+            </svg>
+            <span id="copy-btn-label">Copy</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="generator-meta">
+        <div class="strength-meter" aria-hidden="true">
+          <span class="strength-seg" data-seg="1"></span>
+          <span class="strength-seg" data-seg="2"></span>
+          <span class="strength-seg" data-seg="3"></span>
+          <span class="strength-seg" data-seg="4"></span>
+        </div>
+        <span id="strength-label" class="mono-meta">Strong · 0 bits</span>
+      </div>
+
+      <div class="generator-controls">
+        <label class="length-control" for="length-slider">
+          <span class="control-label">
+            <span>Length</span>
+            <span id="length-value" class="mono-value">20</span>
+          </span>
+          <input id="length-slider" type="range" min="8" max="64" value="20" step="1" />
+        </label>
+
+        <fieldset class="toggle-group">
+          <legend class="sr-only">Character sets</legend>
+          <label class="check-chip">
+            <input type="checkbox" id="opt-upper" checked />
+            <span class="chip-box" aria-hidden="true"></span>
+            <span>A–Z</span>
+          </label>
+          <label class="check-chip">
+            <input type="checkbox" id="opt-lower" checked />
+            <span class="chip-box" aria-hidden="true"></span>
+            <span>a–z</span>
+          </label>
+          <label class="check-chip">
+            <input type="checkbox" id="opt-numbers" checked />
+            <span class="chip-box" aria-hidden="true"></span>
+            <span>0–9</span>
+          </label>
+          <label class="check-chip">
+            <input type="checkbox" id="opt-symbols" checked />
+            <span class="chip-box" aria-hidden="true"></span>
+            <span>!@#$</span>
+          </label>
+          <label class="check-chip" title="Exclude 0, O, I, l, and 1">
+            <input type="checkbox" id="opt-no-ambiguous" />
+            <span class="chip-box" aria-hidden="true"></span>
+            <span>No ambiguous</span>
+          </label>
+        </fieldset>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-inner">
+        <p class="hero-kicker mono-meta">Zero login · Zero tracking · Client-side only</p>
+        <h1 class="hero-title">Direct Password Links</h1>
+        <p class="hero-subtitle">
+          Skip the settings maze. Jump straight to the official password-change page for the platforms you use most.
+        </p>
+      </div>
+    </section>
+
+    <!-- Dismissible Security Tips Banner -->
+    <div id="tips-banner" class="tips-banner" role="region" aria-label="Security reminders">
+      <div class="container tips-inner">
+        <div class="tips-content">
+          <span class="tips-tag">Note</span>
+          <p class="tips-text">
+            Use a unique password per account, enable 2FA or passkeys, and always verify the domain in your address bar before signing in.
+          </p>
+        </div>
+        <div class="tips-actions">
+          <button id="tips-suggest-btn" class="text-link" type="button">Suggest a site</button>
+          <button id="tips-dismiss" class="icon-btn icon-btn-sm" type="button" aria-label="Dismiss security tips">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sticky Search + Filter Bar -->
+    <section class="controls-bar" aria-label="Search and filter services">
+      <div class="container controls-inner">
+        <div class="search-wrap">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+          </svg>
+          <input
+            id="search-input"
+            class="search-input"
+            type="search"
+            placeholder="Search services (e.g. Google, Instagram, Steam)..."
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Search services"
+          />
+          <button id="search-clear" class="search-clear" type="button" aria-label="Clear search" hidden>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
+            </svg>
+          </button>
+          <kbd id="search-shortcut" class="kbd-shortcut" aria-hidden="true">/</kbd>
+        </div>
+
+        <div class="filter-tracker-row">
+          <nav id="category-pills" class="category-pills" aria-label="Filter by category">
+            <!-- Populated by app.js -->
+          </nav>
+
+          <div class="tracker-wrap" aria-live="polite">
+            <div class="tracker-status">
+              <span id="tracker-count" class="mono-meta">0 / 0 checked</span>
+              <span class="tracker-bar" aria-hidden="true">
+                <span id="tracker-fill" class="tracker-fill"></span>
+              </span>
+            </div>
+            <button id="reset-progress" class="text-link mono-meta" type="button" hidden>Reset Progress</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Directory Grid -->
+    <section id="directory" class="directory" aria-label="Service directory">
+      <div class="container">
+        <div class="results-meta">
+          <span id="results-summary" class="mono-meta">Showing 32 services</span>
+          <span class="mono-meta results-hint">Click the checkbox on a card to track rotation progress</span>
+        </div>
+
+        <div id="services-grid" class="services-grid" role="list">
+          <!-- Cards populated by app.js -->
+        </div>
+
+        <div id="empty-state" class="empty-state" hidden>
+          <p class="empty-title">No matching services found</p>
+          <p class="empty-subtitle">Try a different keyword or reset the active category filter.</p>
+          <div class="empty-actions">
+            <button id="empty-reset-btn" class="btn btn-solid" type="button">Show all services</button>
+            <button id="empty-suggest-btn" class="btn btn-outline" type="button">Suggest a missing site</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <p class="footer-title">PassDir</p>
+        <p class="footer-note">
+          Independent monochrome directory. No analytics, no cookies, no server requests for your data. Progress is stored locally in your browser.
+        </p>
+      </div>
+      <div class="footer-links">
+        <button id="footer-tips-btn" class="text-link" type="button">Security tips</button>
+        <button id="footer-suggest-btn" class="text-link" type="button">Suggest a Missing Site</button>
+        <button id="footer-generator-btn" class="text-link" type="button">Password Generator</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Suggest a Missing Site Modal -->
+  <div id="suggest-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="suggest-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="suggest-title" class="modal-title">Suggest a Missing Site</h2>
+          <p class="modal-subtitle">Generate a ready-to-paste JSON entry or share the official link via email.</p>
+        </div>
+        <button id="suggest-close" class="icon-btn" type="button" aria-label="Close dialog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="suggest-form" class="suggest-form">
+        <label class="field">
+          <span class="field-label">Service Name</span>
+          <input id="sug-name" class="field-input" type="text" placeholder="e.g. Proton Mail" required />
+        </label>
+
+        <label class="field">
+          <span class="field-label">Official Password / Security URL</span>
+          <input id="sug-url" class="field-input" type="url" placeholder="https://account.proton.me/..." required />
+        </label>
+
+        <label class="field">
+          <span class="field-label">Category</span>
+          <select id="sug-category" class="field-input">
+            <option value="Social">Social</option>
+            <option value="Productivity" selected>Productivity</option>
+            <option value="Entertainment">Entertainment</option>
+            <option value="Finance & Shopping">Finance &amp; Shopping</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field-label">1-Line Navigation Note (optional)</span>
+          <input id="sug-note" class="field-input" type="text" placeholder="e.g. Settings → Account and password" />
+        </label>
+
+        <div class="modal-preview">
+          <span class="field-label">JSON Entry Preview</span>
+          <pre id="sug-json" class="json-preview"></pre>
+        </div>
+
+        <div class="modal-actions">
+          <button id="sug-copy" class="btn btn-outline" type="button">Copy JSON</button>
+          <button id="sug-mailto" class="btn btn-solid" type="submit">Open Email Draft ↗</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!--
+    Service Data (Pure JSON Array)
+    To add a new service, append an object with:
+    id, name, category ("Social" | "Productivity" | "Entertainment" | "Finance & Shopping"),
+    url (official HTTPS URL), instruction (brief 1-line note).
+    Optional: keywords (string[]).
+    Any service id without a built-in SVG icon automatically receives a crisp monochrome monogram.
+  -->
+  <script id="services-data" type="application/json">
+[
+  {
+    "id": "instagram",
+    "name": "Instagram",
+    "category": "Social",
+    "url": "https://accountscenter.instagram.com/password_and_security/",
+    "instruction": "Password and security → Change password",
+    "keywords": ["meta", "ig", "photos", "accounts center"]
+  },
+  {
+    "id": "facebook",
+    "name": "Facebook",
+    "category": "Social",
+    "url": "https://accountscenter.facebook.com/password_and_security/",
+    "instruction": "Password and security → Change password",
+    "keywords": ["meta", "fb", "accounts center"]
+  },
+  {
+    "id": "x",
+    "name": "X (Twitter)",
+    "category": "Social",
+    "url": "https://x.com/settings/password",
+    "instruction": "Opens Change your password directly",
+    "keywords": ["twitter", "x.com", "tweet"]
+  },
+  {
+    "id": "tiktok",
+    "name": "TikTok",
+    "category": "Social",
+    "url": "https://www.tiktok.com/setting",
+    "instruction": "Manage account → Password (or mobile app)",
+    "keywords": ["bytedance", "video"]
+  },
+  {
+    "id": "snapchat",
+    "name": "Snapchat",
+    "category": "Social",
+    "url": "https://accounts.snapchat.com/",
+    "instruction": "Sign in or use app: Settings → Password",
+    "keywords": ["snap"]
+  },
+  {
+    "id": "linkedin",
+    "name": "LinkedIn",
+    "category": "Social",
+    "url": "https://www.linkedin.com/mypreferences/d/settings-sign-in-and-security",
+    "instruction": "Sign in & security → Change password",
+    "keywords": ["jobs", "career", "microsoft"]
+  },
+  {
+    "id": "reddit",
+    "name": "Reddit",
+    "category": "Social",
+    "url": "https://www.reddit.com/settings/account",
+    "instruction": "Account settings → Change password",
+    "keywords": ["forum", "subreddit"]
+  },
+  {
+    "id": "pinterest",
+    "name": "Pinterest",
+    "category": "Social",
+    "url": "https://www.pinterest.com/settings/security/",
+    "instruction": "Security → Change password",
+    "keywords": ["pins", "boards"]
+  },
+  {
+    "id": "discord",
+    "name": "Discord",
+    "category": "Social",
+    "url": "https://discord.com/app",
+    "instruction": "User Settings → My Account → Change Password",
+    "keywords": ["chat", "voice", "server"]
+  },
+  {
+    "id": "google",
+    "name": "Google (Gmail)",
+    "category": "Productivity",
+    "url": "https://myaccount.google.com/signinoptions/password",
+    "instruction": "Opens Google password form directly",
+    "keywords": ["gmail", "drive", "workspace", "android"]
+  },
+  {
+    "id": "microsoft",
+    "name": "Microsoft (Outlook)",
+    "category": "Productivity",
+    "url": "https://account.live.com/password/Change",
+    "instruction": "Verify identity → Enter new password",
+    "keywords": ["outlook", "hotmail", "live", "office", "onedrive"]
+  },
+  {
+    "id": "apple",
+    "name": "Apple ID",
+    "category": "Productivity",
+    "url": "https://account.apple.com/",
+    "instruction": "Sign-In & Security → Password",
+    "keywords": ["apple account", "icloud", "mac", "iphone"]
+  },
+  {
+    "id": "github",
+    "name": "GitHub",
+    "category": "Productivity",
+    "url": "https://github.com/settings/security",
+    "instruction": "Password and authentication → Change password",
+    "keywords": ["git", "code", "dev", "repos"]
+  },
+  {
+    "id": "notion",
+    "name": "Notion",
+    "category": "Productivity",
+    "url": "https://www.notion.so/profile",
+    "instruction": "Settings → Account → Password",
+    "keywords": ["notes", "wiki", "docs"]
+  },
+  {
+    "id": "slack",
+    "name": "Slack",
+    "category": "Productivity",
+    "url": "https://my.slack.com/account/settings",
+    "instruction": "Expand Password → Enter new password",
+    "keywords": ["chat", "work", "workspace"]
+  },
+  {
+    "id": "zoom",
+    "name": "Zoom",
+    "category": "Productivity",
+    "url": "https://zoom.us/profile/setting",
+    "instruction": "Profile → Sign-In Password → Edit",
+    "keywords": ["video", "meetings", "calls"]
+  },
+  {
+    "id": "dropbox",
+    "name": "Dropbox",
+    "category": "Productivity",
+    "url": "https://www.dropbox.com/account/security",
+    "instruction": "Security tab → Change password",
+    "keywords": ["storage", "cloud", "files"]
+  },
+  {
+    "id": "trello",
+    "name": "Trello",
+    "category": "Productivity",
+    "url": "https://id.atlassian.com/manage-profile/security/password",
+    "instruction": "Managed via Atlassian Account",
+    "keywords": ["atlassian", "kanban", "boards"]
+  },
+  {
+    "id": "adobe",
+    "name": "Adobe",
+    "category": "Productivity",
+    "url": "https://account.adobe.com/security",
+    "instruction": "Sign-in and security → Change password",
+    "keywords": ["photoshop", "creative cloud", "pdf"]
+  },
+  {
+    "id": "netflix",
+    "name": "Netflix",
+    "category": "Entertainment",
+    "url": "https://www.netflix.com/password",
+    "instruction": "Opens Change Password form directly",
+    "keywords": ["movies", "tv", "streaming"]
+  },
+  {
+    "id": "spotify",
+    "name": "Spotify",
+    "category": "Entertainment",
+    "url": "https://www.spotify.com/account/change-password/",
+    "instruction": "Change password in browser (not mobile app)",
+    "keywords": ["music", "podcasts", "audio"]
+  },
+  {
+    "id": "youtube",
+    "name": "YouTube",
+    "category": "Entertainment",
+    "url": "https://myaccount.google.com/signinoptions/password",
+    "instruction": "Uses your Google Account password",
+    "keywords": ["google", "video", "streaming"]
+  },
+  {
+    "id": "twitch",
+    "name": "Twitch",
+    "category": "Entertainment",
+    "url": "https://www.twitch.tv/settings/security",
+    "instruction": "Security and Privacy → Change password",
+    "keywords": ["live", "stream", "gaming", "amazon"]
+  },
+  {
+    "id": "steam",
+    "name": "Steam",
+    "category": "Entertainment",
+    "url": "https://store.steampowered.com/account/",
+    "instruction": "Account Security → Change my password",
+    "keywords": ["valve", "pc gaming", "games"]
+  },
+  {
+    "id": "playstation",
+    "name": "PlayStation Network",
+    "category": "Entertainment",
+    "url": "https://id.sonyentertainmentnetwork.com/id/management_ca/",
+    "instruction": "Security → Password → Edit",
+    "keywords": ["psn", "sony", "ps5", "ps4"]
+  },
+  {
+    "id": "xbox",
+    "name": "Xbox",
+    "category": "Entertainment",
+    "url": "https://account.live.com/password/Change",
+    "instruction": "Uses your Microsoft Account password",
+    "keywords": ["microsoft", "game pass", "gaming"]
+  },
+  {
+    "id": "epicgames",
+    "name": "Epic Games",
+    "category": "Entertainment",
+    "url": "https://www.epicgames.com/account/password",
+    "instruction": "Opens Password & Security directly",
+    "keywords": ["fortnite", "unreal", "games"]
+  },
+  {
+    "id": "paypal",
+    "name": "PayPal",
+    "category": "Finance & Shopping",
+    "url": "https://www.paypal.com/myaccount/security/",
+    "instruction": "Security → Password → Update",
+    "keywords": ["payments", "wallet", "money"]
+  },
+  {
+    "id": "amazon",
+    "name": "Amazon",
+    "category": "Finance & Shopping",
+    "url": "https://www.amazon.com/your-account",
+    "instruction": "Login & security → Password → Edit",
+    "keywords": ["prime", "shopping", "store"]
+  },
+  {
+    "id": "ebay",
+    "name": "eBay",
+    "category": "Finance & Shopping",
+    "url": "https://accountsettings.ebay.com/uas",
+    "instruction": "Sign in and security → Password → Edit",
+    "keywords": ["auctions", "marketplace", "shopping"]
+  },
+  {
+    "id": "wise",
+    "name": "Wise",
+    "category": "Finance & Shopping",
+    "url": "https://wise.com/login",
+    "instruction": "Profile → Settings → Security and privacy",
+    "keywords": ["transferwise", "banking", "fx"]
+  },
+  {
+    "id": "airbnb",
+    "name": "Airbnb",
+    "category": "Finance & Shopping",
+    "url": "https://www.airbnb.com/account-settings/login-and-security",
+    "instruction": "Login & security → Password → Update",
+    "keywords": ["travel", "stays", "booking"]
+  }
+]
+  </script>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
